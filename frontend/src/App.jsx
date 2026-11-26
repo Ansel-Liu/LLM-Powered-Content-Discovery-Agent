@@ -14,9 +14,19 @@ function App() {
   const [history, setHistory] = useState([])
 
   useEffect(() => {
-    const savedHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
-    setHistory(savedHistory);
-  }, []);
+    try {
+        const savedHistory = JSON.parse(
+            localStorage.getItem('searchHistory') || '[]'
+        );
+
+        setHistory(
+            Array.isArray(savedHistory) ? savedHistory : []
+        );
+    } catch (error) {
+        console.error('Failed to load search history:', error);
+        setHistory([]);
+    }
+}, []);
 
   const handleSearch = async (searchQuery) => {
     const currentQuery = searchQuery || query;
@@ -65,9 +75,6 @@ function App() {
         setIsLoading(false);
     }
 };
-    
-    setIsLoading(false);
-  };
 
   return (
     <div style={{ backgroundColor: '#111', minHeight: '100vh', color: '#fff', padding: '3rem 2rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
