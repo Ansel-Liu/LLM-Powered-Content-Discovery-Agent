@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 
+// Use the local backend during development,
+// or the deployed backend when VITE_API_BASE_URL is configured.
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+).replace(/\/+$/, '')
+
 function App() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState(null)
@@ -14,28 +20,51 @@ function App() {
 
   const handleSearch = async (searchQuery) => {
     const currentQuery = searchQuery || query;
-    if (!currentQuery) return; 
-    
-    setIsLoading(true);
-    
-    try {
-      const response = await fetch('http://localhost:8000/recommend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: currentQuery, top_k: 4 }) 
-      });
-      
-      const data = await response.json();
-      setResults(data); 
+    if (!currentQuery.trim()) return;
 
-      if (!history.includes(currentQuery)) {
-        const newHistory = [currentQuery, ...history].slice(0, 5);
-        setHistory(newHistory);
-        localStorage.setItem('searchHistory', JSON.stringify(newHistory));
-      }
+    setIsLoading(true);
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/recommend`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                query: currentQuery,
+                top_k: 4
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Backend error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setResults(data);
+
+        if (!history.includes(currentQuery)) {
+            const newHistory = [currentQuery, ...history].slice(0, 5);
+            setHistory(newHistory);
+            localStorage.setItem(
+                'searchHistory',
+                JSON.stringify(newHistory)
+            );
+        }
+
     } catch (error) {
-      setResults({ error: "Failed to connect to the FastAPI backend." });
+        console.error('Recommendation request failed:', error);
+
+        setResults({
+            error: error instanceof Error
+                ? error.message
+                : 'Failed to connect to the backend.'
+        });
+
+    } finally {
+        setIsLoading(false);
     }
+};
     
     setIsLoading(false);
   };
